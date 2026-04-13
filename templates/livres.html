@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>📚 Gestion des Livres</h2>
+
+<!-- ADD BOOK FORM -->
+<div class="card p-4 mb-4 shadow">
+    <h3>➕ Ajouter un livre</h3>
+
+    <form id="addLivreForm" class="form-grid">
+
+        <div class="form-group">
+            <label>Titre</label>
+            <input type="text" id="titre" placeholder="Ex: Les Misérables" required>
+        </div>
+
+        <div class="form-group">
+            <label>ISBN</label>
+            <input type="text" id="isbn" placeholder="Ex: 978-..." required>
+        </div>
+
+        <div class="form-group">
+            <label>Date de publication</label>
+            <input type="date" id="date_publication" required>
+        </div>
+
+        <div class="form-group">
+            <label>ID Auteur</label>
+            <input type="number" id="auteur" placeholder="Ex: 1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Nombre de pages</label>
+            <input type="number" id="nombre_pages" placeholder="Ex: 200" required>
+        </div>
+
+        <div class="form-group full">
+            <button type="submit" class="btn-add">➕ Ajouter livre</button>
+        </div>
+
+    </form>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <h3>📋 Liste des livres</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Titre</th>
+                <th>ISBN</th>
+                <th>Date publication</th>
+                <th>Auteur</th>
+                <th>Pages</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="livresTable"></tbody>
+    </table>
+</div>
+
+<script>
+
+const apiUrl = "/api2/livres/";
+
+/* LOAD BOOKS */
+function loadLivres() {
+    fetch(apiUrl)
+    .then(res => res.json())
+    .then(data => {
+        let table = document.getElementById("livresTable");
+        table.innerHTML = "";
+
+        data.forEach(l => {
+            table.innerHTML += `
+                <tr>
+                    <td>${l.id}</td>
+                    <td>${l.titre}</td>
+                    <td>${l.isbn}</td>
+                    <td>${l.date_publication}</td>
+                    <td>${l.auteur}</td>
+                    <td>${l.nombre_pages ?? ""}</td>
+                    <td>
+                        <button class="btn-delete" onclick="deleteLivre(${l.id})">
+                            🗑 Supprimer
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    })
+    .catch(err => console.log("LOAD ERROR:", err));
+}
+
+/* ADD BOOK */
+document.getElementById("addLivreForm").addEventListener("submit", function(e){
+    e.preventDefault();
+
+    const data = {
+        titre: document.getElementById("titre").value,
+        isbn: document.getElementById("isbn").value,
+        date_publication: document.getElementById("date_publication").value,
+        auteur: parseInt(document.getElementById("auteur").value),
+        nombre_pages: parseInt(document.getElementById("nombre_pages").value)
+    };
+
+    fetch(apiUrl, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    })
+    .then(async res => {
+        if (!res.ok) {
+            const err = await res.text();
+            console.log("❌ ADD ERROR:", err);
+            alert("Error adding book (check console)");
+            return;
+        }
+        return res.json();
+    })
+    .then(() => {
+        loadLivres();
+        this.reset();
+    })
+    .catch(err => console.log("POST ERROR:", err));
+});
+
+/* DELETE BOOK */
+function deleteLivre(id){
+    fetch(apiUrl + id + "/", {
+        method: "DELETE"
+    })
+    .then(res => {
+        if (!res.ok) {
+            console.log("❌ DELETE ERROR");
+            return;
+        }
+        loadLivres();
+    })
+    .catch(err => console.log("DELETE ERROR:", err));
+}
+
+/* INIT */
+loadLivres();
+
+</script>
+
+{% endblock %}

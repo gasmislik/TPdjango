@@ -5,6 +5,10 @@ import json
 from .models import Auteur , Livre
 from django.views import View
 from django.utils.decorators import method_decorator
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.permissions import AllowAny
 
 
 # ============================================
@@ -203,3 +207,47 @@ class DetailLivreView(View):
         livre = get_object_or_404(Livre, id=id)
         livre.delete()
         return JsonResponse({"message": "Livre supprimé avec succès"}, status=204)
+
+from rest_framework import viewsets
+from .serializers import AuteurSerializer, LivreSerializer, EmpruntSerializer
+from .models import Auteur, Livre, Emprunt
+
+
+class AuteurViewSet(viewsets.ModelViewSet):
+    queryset = Auteur.objects.all()
+    serializer_class = AuteurSerializer
+    authentication_classes = []   # ✅ disable CSRF dependency
+    permission_classes = [AllowAny]
+
+
+class LivreViewSet(viewsets.ModelViewSet):
+    queryset = Livre.objects.all()
+    serializer_class = LivreSerializer
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+
+class EmpruntViewSet(viewsets.ModelViewSet):
+    queryset = Emprunt.objects.all()
+    serializer_class = EmpruntSerializer
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    
+    
+
+def auteurs_page(request):
+    return render(request, 'auteurs.html')
+
+def livres_page(request):
+    return render(request, 'livres.html')
+
+def emprunts_page(request):
+    return render(request, 'emprunts.html')
+@login_required(login_url='login')
+def accueil(request):
+    nb_visites = request.session.get('visites', 0) + 1
+    request.session['visites'] = nb_visites
+
+    return render(request, 'accueil.html', {
+        'visites': nb_visites
+    })

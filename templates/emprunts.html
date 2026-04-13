@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>📦 Gestion des Emprunts</h2>
+
+<div class="card p-4 mb-4 shadow">
+    <h3>➕ Ajouter un emprunt</h3>
+
+    <form id="empruntForm" class="form-grid">
+
+        <div class="form-group">
+            <label>Nom du lecteur</label>
+            <input type="text" id="nom_lecteur" placeholder="Ex: Ahmed" required>
+        </div>
+
+        <div class="form-group">
+            <label>ID du livre</label>
+            <input type="number" id="livre" placeholder="Ex: 1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Date d'emprunt</label>
+            <input type="date" id="date_emprunt" required>
+        </div>
+
+        <div class="form-group">
+            <label>Date de retour</label>
+            <input type="date" id="date_retour" required>
+        </div>
+
+        <div class="form-group full">
+            <button type="submit" class="btn-add">Ajouter emprunt</button>
+        </div>
+
+    </form>
+</div>
+
+<div class="card">
+    <h3>📋 Liste des emprunts</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Lecteur</th>
+                <th>Livre (ID)</th>
+                <th>📅 Date d'emprunt</th>
+                <th>📅 Date de retour</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="empruntsTable"></tbody>
+    </table>
+</div>
+
+<script>
+
+const API = "/api2/emprunts/";
+
+/* CSRF */
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie) {
+        document.cookie.split(';').forEach(c => {
+            c = c.trim();
+            if (c.startsWith(name + '=')) {
+                cookieValue = decodeURIComponent(c.substring(name.length + 1));
+            }
+        });
+    }
+    return cookieValue;
+}
+
+/* LOAD */
+function loadEmprunts() {
+    fetch(API, { credentials: "include" })
+    .then(res => res.json())
+    .then(data => {
+        let table = document.getElementById("empruntsTable");
+        table.innerHTML = "";
+
+        data.forEach(e => {
+            table.innerHTML += `
+                <tr>
+                    <td>${e.id}</td>
+                    <td>${e.nom_lecteur}</td>
+                    <td>${e.livre}</td>
+                    <td>${e.date_emprunt}</td>
+                    <td>${e.date_retour}</td>
+                    <td>
+                        <button class="btn-delete" onclick="deleteEmprunt(${e.id})">
+                            Supprimer
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    });
+}
+
+/* ADD */
+document.getElementById("empruntForm").addEventListener("submit", function(e){
+    e.preventDefault();
+
+    const data = {
+        nom_lecteur: document.getElementById("nom_lecteur").value,
+        livre: document.getElementById("livre").value,
+        date_emprunt: document.getElementById("date_emprunt").value,
+        date_retour: document.getElementById("date_retour").value
+    };
+
+    fetch(API, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => {
+        if (!res.ok) {
+            return res.text().then(t => { throw new Error(t); });
+        }
+        return res.json();
+    })
+    .then(() => {
+        loadEmprunts();
+        this.reset();
+    })
+    .catch(err => {
+        console.log("ADD ERROR:", err);
+        alert("Error adding emprunt. Check backend.");
+    });
+});
+
+/* DELETE */
+function deleteEmprunt(id){
+    fetch(API + id + "/", {
+        method: "DELETE",
+        credentials: "include",
+        headers: {
+            "X-CSRFToken": getCookie("csrftoken")
+        }
+    })
+    .then(res => {
+        if (!res.ok) throw new Error("Delete failed");
+        loadEmprunts();
+    })
+    .catch(err => {
+        console.log(err);
+        alert("Delete failed");
+    });
+}
+
+loadEmprunts();
+
+</script>
+
+{% endblock %}
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.form-group input {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+.full {
+    grid-column: 1 / -1;
+}

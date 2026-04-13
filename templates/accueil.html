@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>🏠 Home Page</h2>
+
+{% if user.is_authenticated %}
+    <h3>Bienvenue {{ user.username }} 👋</h3>
+    <p>Visites : {{ visites }}</p>
+{% else %}
+    <h3>Vous n'êtes pas connecté</h3>
+    <a href="{% url 'login' %}">Se connecter</a>
+{% endif %}
+
+{% endblock %}

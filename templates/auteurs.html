@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>👤 Gestion des Auteurs</h2>
+
+<!-- ADD AUTHOR FORM -->
+<div class="card p-4 mb-4 shadow">
+    <h3>➕ Ajouter un auteur</h3>
+
+    <form id="auteurForm" class="form-grid">
+
+        <div class="form-group">
+            <label>Nom</label>
+            <input type="text" id="nom" placeholder="Ex: Hugo" required>
+        </div>
+
+        <div class="form-group">
+            <label>Prénom</label>
+            <input type="text" id="prenom" placeholder="Ex: Victor" required>
+        </div>
+
+        <div class="form-group">
+            <label>Nationalité</label>
+            <input type="text" id="nationalite" placeholder="Ex: Français" required>
+        </div>
+
+        <div class="form-group">
+            <label>Date de naissance</label>
+            <input type="date" id="date_naissance" required>
+        </div>
+
+        <div class="form-group full">
+            <button type="submit" class="btn-add">Ajouter auteur</button>
+        </div>
+
+    </form>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <h3>📋 Liste des auteurs</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Prénom</th>
+                <th>Nationalité</th>
+                <th>Date de naissance</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="auteursTable"></tbody>
+    </table>
+</div>
+
+<script>
+
+const apiUrl = "/api2/auteurs/";
+
+/* =========================
+   CSRF TOKEN FUNCTION
+========================= */
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+/* =========================
+   LOAD AUTHORS
+========================= */
+function loadAuteurs() {
+    fetch(apiUrl, {
+        credentials: "include"
+    })
+    .then(res => res.json())
+    .then(data => {
+        let table = document.getElementById("auteursTable");
+        table.innerHTML = "";
+
+        data.forEach(a => {
+            table.innerHTML += `
+                <tr>
+                    <td>${a.id}</td>
+                    <td>${a.nom}</td>
+                    <td>${a.prenom}</td>
+                    <td>${a.nationalite}</td>
+                    <td>${a.date_naissance}</td>
+                    <td>
+                        <button class="btn-delete" onclick="deleteAuteur(${a.id})">
+                            Supprimer
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    });
+}
+
+/* =========================
+   ADD AUTHOR
+========================= */
+document.getElementById("auteurForm").addEventListener("submit", function(e){
+    e.preventDefault();
+
+    const data = {
+        nom: document.getElementById("nom").value,
+        prenom: document.getElementById("prenom").value,
+        nationalite: document.getElementById("nationalite").value,
+        date_naissance: document.getElementById("date_naissance").value
+    };
+
+    fetch(apiUrl, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        credentials: "include",
+        body: JSON.stringify(data)
+    })
+    .then(() => {
+        loadAuteurs();
+        this.reset();
+    });
+});
+
+/* =========================
+   DELETE AUTHOR
+========================= */
+function deleteAuteur(id){
+    fetch(apiUrl + id + "/", {
+        method: "DELETE",
+        headers: {
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        credentials: "include"
+    })
+    .then(() => loadAuteurs());
+}
+
+/* INIT */
+loadAuteurs();
+
+</script>
+
+{% endblock %}
